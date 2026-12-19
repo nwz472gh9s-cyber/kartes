@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Κάρτες">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e2efec">
+<title>Κάρτες επανάληψης</title>
+<style>
+  :root { --bg:#eef5f3; --card:#fff; --ink:#1c2826; --mute:#5a6967; --line:#dbe5e2; --acc:#1d6f68; --acc2:#e3f1ee;
+          --new:#1f5fbf; --lrn:#b3261e; --rev:#2e7d32; --again:#b3261e; --hard:#8a5a00; --good:#2e7d32; --easy:#1f5fbf; color-scheme: light; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; }
+  body { font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:linear-gradient(180deg,#e2efec 0,#eef5f3 260px) no-repeat, #eef5f3; color:var(--ink); min-height:100vh; }
+  main { max-width:640px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 40px); }
+  h1 { font-size:1.9rem; font-weight:700; letter-spacing:-.01em; margin:30px 4px 6px; line-height:1.2; display:flex; align-items:center; gap:14px; }
+  h1::before { content:""; width:48px; height:48px; border-radius:12px; background:url(apple-touch-icon.png) center/cover; flex:none; box-shadow:0 2px 6px rgba(20,60,55,.2); }
+  h2 { font-size:1.15rem; margin:0 0 10px; }
+  .tag { color:var(--mute); font-size:1.02rem; margin:0 4px 26px 66px; }
+  .card { background:var(--card); border-radius:16px; padding:16px 18px; margin-bottom:12px; box-shadow:0 1px 2px rgba(20,60,55,.06), 0 4px 14px rgba(20,60,55,.05); }
+  .mute { color:var(--mute); } .small { font-size:.86rem; }
+  button { font:inherit; cursor:pointer; }
+  .btn { border:0; border-radius:12px; padding:12px 16px; min-height:46px; background:var(--acc); color:#fff; font-weight:600; }
+  .btn.sec { background:var(--acc2); color:var(--acc); }
+  .btn.ghost { background:transparent; color:var(--acc); padding:10px 8px; }
+  .btn.danger { background:#fbe9e7; color:var(--bad, #b3261e); }
+  .btn:disabled { opacity:.45; }
+  .row { display:flex; gap:10px; align-items:center; } .row > .grow { flex:1; min-width:0; }
+  .actions { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px; }
+  .actions .btn { padding:10px 4px; font-size:.95rem; }
+  label { display:block; font-size:.9rem; color:var(--mute); margin:12px 0 4px; font-weight:500; }
+  input[type=text], input[type=number], input[type=search], select, textarea { width:100%; font:inherit; font-size:1.02rem; padding:10px; border:1px solid #cbd8d4; border-radius:10px; background:#fff; color:var(--ink); min-height:46px; }
+  input:focus, select:focus, textarea:focus, .ed:focus { outline:2px solid #8fc4bd; border-color:var(--acc); }
+
+  /* Λίστα decks */
+  .deck { display:flex; align-items:center; gap:10px; padding:12px 4px; border-top:1px solid var(--line); }
+  .deck:first-child { border-top:0; }
+  .deck .nm { flex:1; min-width:0; font-weight:600; cursor:pointer; overflow:hidden; text-overflow:ellipsis; }
+  .deck .nm .sub { font-weight:400; color:var(--mute); font-size:.85rem; }
+  .cnt { font-variant-numeric:tabular-nums; font-weight:650; min-width:2.2ch; text-align:right; font-size:.95rem; }
+  .cnt.n { color:var(--new); } .cnt.l { color:var(--lrn); } .cnt.r { color:var(--rev); } .cnt.z { color:#b8c4c1; font-weight:500; }
+  .more { border:0; background:transparent; color:var(--mute); font-size:1.3rem; padding:4px 8px; line-height:1; }
+  .legend { display:flex; gap:14px; font-size:.8rem; color:var(--mute); margin:4px 4px 10px; }
+  .legend b { font-weight:650; }
+  .today { font-size:.95rem; color:var(--mute); margin:0 4px 12px; }
+  .empty { text-align:center; padding:26px 10px; color:var(--mute); }
+
+  details.sec { background:var(--card); border-radius:16px; margin-bottom:12px; box-shadow:0 1px 2px rgba(20,60,55,.06); }
+  details.sec > summary { list-style:none; padding:14px 18px; font-weight:600; cursor:pointer; display:flex; justify-content:space-between; }
+  details.sec > summary::-webkit-details-marker { display:none; }
+  details.sec > summary::after { content:"›"; color:var(--mute); transform:rotate(90deg); transition:transform .15s; }
+  details.sec[open] > summary::after { transform:rotate(-90deg); }
+  details.sec > div { padding:0 18px 16px; }
+  details.sec p { margin:8px 0; }
+  .refs { font-size:.85rem; color:var(--mute); padding-left:18px; } .refs li { margin-bottom:6px; }
+  .foot { font-size:.8rem; color:var(--mute); margin:18px 4px 0; }
+  .banner { background:#fff6e0; border:1px solid #f0dca8; color:#5c4300; border-radius:12px; padding:10px 14px; font-size:.9rem; margin-bottom:12px; }
+  .banner button { float:right; border:0; background:none; color:#5c4300; font-size:1.1rem; margin:-4px -6px 0 6px; }
+
+  /* Μελέτη */
+  .study { display:flex; flex-direction:column; min-height:calc(100vh - 40px); min-height:calc(100dvh - 40px); }
+  .topbar { display:flex; align-items:center; gap:8px; margin:6px 0 10px; }
+  .topbar .t { flex:1; min-width:0; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .icon { border:0; background:var(--card); border-radius:10px; width:42px; height:42px; font-size:1.15rem; color:var(--acc); box-shadow:0 1px 2px rgba(20,60,55,.08); }
+  .icon:disabled { opacity:.35; }
+  .counts { text-align:center; font-size:.95rem; margin-bottom:8px; letter-spacing:.02em; }
+  .counts span { margin:0 6px; font-weight:600; } .counts .cur { text-decoration:underline; text-underline-offset:4px; }
+  .face { flex:1; background:var(--card); border-radius:18px; padding:22px 18px; box-shadow:0 1px 2px rgba(20,60,55,.06), 0 6px 20px rgba(20,60,55,.06); overflow-wrap:anywhere; }
+  .ch { text-align:center; font-size:1.22rem; line-height:1.5; }
+  .ch img { max-width:100%; height:auto; border-radius:6px; }
+  .ch hr, .ch hr#answer { border:0; border-top:1px solid var(--line); margin:18px 0; }
+  .ch .cloze { font-weight:700; color:var(--new); }
+  .ch table { border-collapse:collapse; margin:8px auto; font-size:.95em; } .ch td, .ch th { border:1px solid var(--line); padding:4px 8px; }
+  .ch ul, .ch ol { text-align:left; display:inline-block; margin:6px auto; }
+  .io { text-align:center; } .io-in { position:relative; display:inline-block; max-width:100%; } .io-in img { display:block; max-width:100%; } .io-in svg { position:absolute; inset:0; width:100%; height:100%; }
+  .bar { position:sticky; bottom:0; padding:12px 0 calc(env(safe-area-inset-bottom) + 6px); background:linear-gradient(180deg, rgba(238,245,243,0), #eef5f3 30%); }
+  .show { width:100%; font-size:1.08rem; }
+  .grades { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .grades button { border:0; border-radius:12px; padding:8px 2px 10px; min-height:62px; background:var(--card); box-shadow:0 1px 3px rgba(20,60,55,.12); font-weight:650; font-size:.95rem; }
+  .grades small { display:block; font-weight:500; color:var(--mute); font-size:.78rem; margin-bottom:3px; }
+  .g1 { color:var(--again); } .g2 { color:var(--hard); } .g3 { color:var(--good); } .g4 { color:var(--easy); }
+  .done { text-align:center; padding:50px 16px; }
+  .done .big { font-size:2.4rem; margin-bottom:8px; }
+
+  /* Επεξεργασία */
+  .ed { min-height:90px; border:1px solid #cbd8d4; border-radius:10px; padding:10px 12px; background:#fff; font-size:1.05rem; overflow-wrap:anywhere; }
+  .ed img { max-width:100%; height:auto; }
+  .tools { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+  .tools button { border:1px solid var(--line); background:#fff; border-radius:8px; min-width:40px; height:36px; color:var(--ink); }
+  .seg { display:flex; background:#e1ece9; padding:4px; border-radius:10px; gap:4px; }
+  .seg button { flex:1; padding:9px 4px; font-size:.93rem; border:0; border-radius:8px; background:transparent; color:var(--ink); font-weight:500; }
+  .seg button[aria-pressed="true"] { background:#fff; color:var(--acc); font-weight:650; box-shadow:0 1px 3px rgba(20,60,55,.18); }
+  .hint { font-size:.82rem; color:var(--mute); margin-top:6px; }
+
+  /* Αναζήτηση */
+  .item { padding:10px 2px; border-top:1px solid var(--line); cursor:pointer; }
+  .item:first-child { border-top:0; }
+  .item .q { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .m { font-size:.8rem; color:var(--mute); }
+
+  /* Παράθυρα */
+  .modal { position:fixed; inset:0; background:rgba(20,40,38,.35); display:flex; align-items:flex-end; justify-content:center; z-index:20; }
+  .sheet { background:#fff; width:100%; max-width:640px; border-radius:18px 18px 0 0; padding:18px 18px calc(env(safe-area-inset-bottom) + 18px); max-height:88vh; overflow:auto; }
+  @media (min-width:700px) { .modal { align-items:center; } .sheet { border-radius:18px; } }
+  .sheet .btn { width:100%; margin-top:8px; }
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 18px); background:#203330; color:#fff; padding:10px 16px; border-radius:12px; font-size:.92rem; z-index:30; max-width:90vw; }
+  table.st { width:100%; border-collapse:collapse; font-size:.9rem; } table.st td { padding:5px 2px; border-top:1px solid var(--line); } table.st td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="lib/fsrs.js"></script>
+<script>
+"use strict";
+/* ===================== Βασικά ===================== */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const fmtDate = t => { const d = new Date(t); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); };
+const fmtTime = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const DAY = 86400000;
+const { fsrs, createEmptyCard, generatorParameters, Rating, State } = FSRSLib;
+
+/* Η «μέρα» αλλάζει στις 04:00, όπως στο Anki */
+function dayStart(t = Date.now()) { const d = new Date(t); d.setHours(4, 0, 0, 0); if (d.getTime() > t) d.setDate(d.getDate() - 1); return d.getTime(); }
+const dayEnd = (t = Date.now()) => { const d = new Date(dayStart(t)); d.setDate(d.getDate() + 1); return d.getTime(); };
+
+/* ===================== Αποθήκευση (IndexedDB, μόνο στη συσκευή) ===================== */
+const DB = (() => {
+  let db;
+  const open = () => new Promise((res, rej) => {
+    const r = indexedDB.open("kartes-v1", 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore("decks", { keyPath: "id" });
+      d.createObjectStore("cards", { keyPath: "id" });
+      d.createObjectStore("media", { keyPath: "name" });
+      d.createObjectStore("revlog", { keyPath: "id" });
+      d.createObjectStore("meta", { keyPath: "k" });
+    };
+    r.onsuccess = () => { db = r.result; res(); };
+    r.onerror = () => rej(r.error);
+  });
+  const tx = (stores, mode, fn) => new Promise((res, rej) => {
+    const t = db.transaction(stores, mode); let out;
+    t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    out = fn(t);
+  });
+  const all = store => new Promise((res, rej) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const get = (store, k) => new Promise((res, rej) => { const r = db.transaction(store).objectStore(store).get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const put = (store, items) => tx([store], "readwrite", t => { const s = t.objectStore(store); (Array.isArray(items) ? items : [items]).forEach(i => s.put(i)); });
+  const del = (store, keys) => tx([store], "readwrite", t => { const s = t.objectStore(store); (Array.isArray(keys) ? keys : [keys]).forEach(k => s.delete(k)); });
+  const clear = stores => tx(stores, "readwrite", t => stores.forEach(s => t.objectStore(s).clear()));
+  return { open, all, get, put, del, clear, tx };
+})();
+
+/* ===================== Κατάσταση εφαρμογής ===================== */
+const S = { decks: new Map(), cards: new Map(), revToday: [], settings: { newPerDay: 20, revPerDay: 200, retention: 0.9 }, lastBackup: 0, view: "home", media: new Map() };
+let F;
+function makeScheduler() { F = fsrs(generatorParameters({ request_retention: S.settings.retention, enable_fuzz: true, maximum_interval: 36500 })); }
+
+async function load() {
+  await DB.open();
+  const [decks, cards, meta, rev] = await Promise.all([DB.all("decks"), DB.all("cards"), DB.all("meta"), DB.all("revlog")]);
+  decks.forEach(d => S.decks.set(d.id, d));
+  cards.forEach(c => S.cards.set(c.id, c));
+  for (const m of meta) { if (m.k === "settings") Object.assign(S.settings, m.v); if (m.k === "lastBackup") S.lastBackup = m.v; if (m.k === "bannerOff") S.bannerOff = m.v; }
+  S.revlog = rev;
+  makeScheduler();
+}
+const saveMeta = (k, v) => DB.put("meta", { k, v });
+
+/* Μετατροπή κάρτας για τον αλγόριθμο FSRS και πίσω */
+const toF = s => s ? { ...s, due: new Date(s.due), last_review: s.last_review ? new Date(s.last_review) : undefined } : createEmptyCard(new Date());
+const fromF = c => ({ due: +c.due, stability: c.stability, difficulty: c.difficulty, elapsed_days: c.elapsed_days || 0, scheduled_days: c.scheduled_days, learning_steps: c.learning_steps || 0, reps: c.reps, lapses: c.lapses, state: c.state, last_review: c.last_review ? +c.last_review : 0 });
+const isNew = c => !c.s || c.s.state === State.New;
+const isLrn = c => c.s && (c.s.state === State.Learning || c.s.state === State.Relearning);
+const isRev = c => c.s && c.s.state === State.Review;
+
+/* ===================== Decks ===================== */
+function deckByName(name, create = true) {
+  name = String(name || "").split("::").map(x => x.trim()).filter(Boolean).join("::") || "Γενικό";
+  for (const d of S.decks.values()) if (d.name === name) return d;
+  if (!create) return null;
+  const parts = name.split("::");
+  if (parts.length > 1) deckByName(parts.slice(0, -1).join("::"), true);
+  const d = { id: uid(), name, created: Date.now() };
+  S.decks.set(d.id, d); DB.put("decks", d);
+  return d;
+}
+const sortedDecks = () => [...S.decks.values()].sort((a, b) => a.name.localeCompare(b.name, "el", { numeric: true }));
+const subtree = deck => { const ids = new Set([deck.id]); for (const d of S.decks.values()) if (d.name.startsWith(deck.name + "::")) ids.add(d.id); return ids; };
+
+function newDoneToday(ids) { const ds = dayStart(); return S.revlog.filter(r => r.t >= ds && r.wasNew && ids.has(r.deck)).length; }
+function revDoneToday(ids) { const ds = dayStart(); return S.revlog.filter(r => r.t >= ds && !r.wasNew && r.prevState === State.Review && ids.has(r.deck)).length; }
+
+function counts(ids, now = Date.now()) {
+  const end = dayEnd(now); let n = 0, l = 0, r = 0;
+  for (const c of S.cards.values()) {
+    if (!ids.has(c.deck) || c.susp) continue;
+    if (isNew(c)) n++;
+    else if (isLrn(c)) { if (c.s.due < end) l++; }
+    else if (c.s.due < end) r++;
+  }
+  n = Math.max(0, Math.min(n, S.settings.newPerDay - newDoneToday(ids)));
+  r = Math.max(0, Math.min(r, S.settings.revPerDay - revDoneToday(ids)));
+  return { n, l, r };
+}
+
+/* ===================== Ουρά μελέτης ===================== */
+const LEARN_AHEAD = 20 * 60000;
+function nextCard(ids, sessionN) {
+  const now = Date.now(), end = dayEnd(now);
+  let lrn = null, lrnAhead = null; const revs = [], news = [];
+  for (const c of S.cards.values()) {
+    if (!ids.has(c.deck) || c.susp) continue;
+    if (isNew(c)) news.push(c);
+    else if (isLrn(c)) { if (c.s.due <= now) { if (!lrn || c.s.due < lrn.s.due) lrn = c; } else if (c.s.due <= now + LEARN_AHEAD && (!lrnAhead || c.s.due < lrnAhead.s.due)) lrnAhead = c; }
+    else if (c.s.due < end) revs.push(c);
+  }
+  if (lrn) return { card: lrn, kind: "l" };
+  const cn = counts(ids, now);
+  const revLeft = Math.min(revs.length, cn.r), newLeft = Math.min(news.length, cn.n);
+  if (revLeft || newLeft) {
+    const every = newLeft ? Math.floor(revLeft / newLeft) + 1 : Infinity;
+    if (newLeft && (!revLeft || sessionN % every === 0)) { news.sort((a, b) => (a.pos || 0) - (b.pos || 0) || a.created - b.created); return { card: news[0], kind: "n" }; }
+    revs.sort((a, b) => a.s.due - b.s.due); return { card: revs[0], kind: "r" };
+  }
+  if (lrnAhead) return { card: lrnAhead, kind: "l" };
+  let soonest = null;
+  for (const c of S.cards.values()) if (ids.has(c.deck) && !c.susp && isLrn(c) && c.s.due < end && (!soonest || c.s.due < soonest)) soonest = c.s.due;
+  return { card: null, soonest };
+}
+
+function fmtIvl(ms) {
+  const m = ms / 60000;
+  if (m < 1) return "<1 λεπ";
+  if (m < 60) return Math.round(m) + " λεπ";
+  const h = m / 60; if (h < 24) return Math.round(h) + " ώρ";
+  const d = h / 24; if (d < 30) return Math.round(d) + " ημ";
+  const mo = d / 30.44; if (mo < 12) return (Math.round(mo * 10) / 10).toString().replace(".", ",") + " μήν";
+  return (Math.round(d / 365.25 * 10) / 10).toString().replace(".", ",") + " έτη";
+}
+
+/* ===================== Ασφαλής εμφάνιση HTML καρτών ===================== */
+const ALLOWED = new Set("B STRONG I EM U S SUB SUP BR HR P DIV SPAN UL OL LI TABLE THEAD TBODY TR TD TH IMG FONT A H1 H2 H3 H4 H5 H6 BLOCKQUOTE PRE CODE SMALL BIG MARK CENTER SVG RECT ELLIPSE POLYGON".split(" "));
+function sanitize(html) {
+  const t = document.createElement("template"); t.innerHTML = html;
+  const walk = node => {
+    for (const el of [...node.children]) {
+      const tag = el.tagName.toUpperCase();
+      if (!ALLOWED.has(tag)) {
+        if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "LINK", "META", "FORM", "INPUT", "TEXTAREA", "BUTTON", "SELECT", "AUDIO", "VIDEO", "TITLE"].includes(tag)) { el.remove(); continue; }
+        el.replaceWith(...el.childNodes); continue;
+      }
+      for (const a of [...el.attributes]) {
+        const n = a.name.toLowerCase();
+        if (n.startsWith("on") || n === "srcset" || n === "xlink:href" || (n === "href" && !/^https?:/i.test(a.value)) || (n === "style" && /url\s*\(|expression/i.test(a.value))) el.removeAttribute(a.name);
+      }
+      if (tag === "IMG") { el.dataset.name = el.getAttribute("src") || ""; el.removeAttribute("src"); el.setAttribute("alt", ""); }
+      if (tag === "A") { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener noreferrer"); }
+      walk(el);
+    }
+  };
+  walk(t.content);
+  return t;
+}
+async function mediaUrl(name) {
+  if (!name) return null;
+  if (/^data:image\//i.test(name)) return name;
+  let n = name; try { n = decodeURIComponent(name); } catch (e) {}
+  if (S.media.has(n)) return S.media.get(n);
+  const m = await DB.get("media", n) || await DB.get("media", n.normalize("NFC"));
+  const u = m ? URL.createObjectURL(m.blob) : null;
+  S.media.set(n, u); return u;
+}
+async function fillHtml(el, html) {
+  const t = sanitize(html);
+  el.replaceChildren(t.content);
+  for (const img of el.querySelectorAll("img[data-name]")) { const u = await mediaUrl(img.dataset.name); if (u) img.src = u; else img.replaceWith(document.createTextNode("[εικόνα]")); }
+}
+const plain = h => { const t = document.createElement("template"); t.innerHTML = String(h || "").replace(/<br\s*\/?>/gi, " ").replace(/<\/(div|p|li)>/gi, " "); return (t.content.textContent || "").replace(/\s+/g, " ").trim(); };
+const backHtml = c => c.alone ? c.ans : c.front + '<hr id="answer">' + c.ans;
+
+/* ===================== Κλείσιμο κενών (cloze) για δικές σου κάρτες ===================== */
+const CLOZE_RE = /\{\{c(\d+)::([\s\S]*?)(?:::([^}]*?))?\}\}/g;
+function clozeRender(text, n, side) {
+  return String(text || "").replace(CLOZE_RE, (a, num, body, hint) => +num !== n ? body : (side === "q" ? '<span class="cloze">[' + (hint || "…") + "]</span>" : '<span class="cloze">' + body + "</span>"));
+}
+function clozeNums(text) { const s = new Set(); let m; CLOZE_RE.lastIndex = 0; while ((m = CLOZE_RE.exec(text))) s.add(+m[1]); return [...s].sort((a, b) => a - b); }
+
+/* ===================== Μικρά βοηθητικά UI ===================== */
+let toastT;
+function toast(msg) { let t = $(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.append(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+function sheet(html, onReady) {
+  const m = document.createElement("div"); m.className = "modal"; m.innerHTML = '<div class="sheet" role="dialog">' + html + "</div>";
+  m.addEventListener("click", e => { if (e.target === m) m.remove(); });
+  document.body.append(m); if (onReady) onReady(m.firstChild, () => m.remove()); return m;
+}
+function ask(text, okLabel, danger) {
+  return new Promise(res => sheet('<p style="margin:4px 0 12px">' + text + '</p><button class="btn ' + (danger ? "danger" : "") + '" data-ok>' + esc(okLabel) + '</button><button class="btn sec" data-no>Άκυρο</button>', (el, close) => {
+    el.querySelector("[data-ok]").onclick = () => { close(); res(true); };
+    el.querySelector("[data-no]").onclick = () => { close(); res(false); };
+  }));
+}
+async function persist() { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} }
+
+/* ===================== Αρχική ===================== */
+const app = $("#app");
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+function home() {
+  S.view = "home";
+  const ds = dayStart();
+  const todayRevs = S.revlog.filter(r => r.t >= ds);
+  const secs = Math.round(todayRevs.reduce((a, r) => a + Math.min(r.ms || 0, 60000), 0) / 60000);
+  const decks = sortedDecks();
+  let rows = "";
+  for (const d of decks) {
+    const depth = d.name.split("::").length - 1;
+    const ids = subtree(d); const c = counts(ids);
+    const total = [...S.cards.values()].filter(x => ids.has(x.deck)).length;
+    const short = d.name.split("::").pop();
+    const cl = (v, k) => '<span class="cnt ' + (v ? k : "z") + '">' + v + "</span>";
+    rows += '<div class="deck" style="padding-left:' + (4 + depth * 16) + 'px"><div class="nm" data-study="' + d.id + '">' + esc(short) + ' <span class="sub">' + total + "</span></div>" + cl(c.n, "n") + cl(c.l, "l") + cl(c.r, "r") + '<button class="more" data-deck="' + d.id + '" aria-label="Επιλογές">⋯</button></div>';
+  }
+  const days = S.lastBackup ? Math.floor((Date.now() - S.lastBackup) / DAY) : null;
+  const needBackup = S.cards.size > 0 && (days === null || days >= 7);
+  const showInstall = isIOS && !standalone && !S.bannerOff;
+  app.innerHTML = `
+    <h1>Κάρτες επανάληψης</h1>
+    <p class="tag">Επανάληψη σε διαστήματα, μόνο στη συσκευή σου</p>
+    ${showInstall ? '<div class="banner"><button data-banner aria-label="Κλείσιμο">×</button>Για να μη χαθούν οι κάρτες, άνοιξέ με από την οθόνη Αφετηρίας: Κοινοποίηση ⬆︎ → «Προσθήκη στην οθόνη Αφετηρίας». Το Safari και το εικονίδιο κρατούν <b>ξεχωριστές</b> κάρτες, οπότε δούλευε πάντα από το εικονίδιο.</div>' : ""}
+    ${needBackup ? '<div class="banner"><button data-bk-off aria-label="Κλείσιμο">×</button>' + (days === null ? "Δεν έχεις κρατήσει ακόμη αντίγραφο ασφαλείας." : "Τελευταίο αντίγραφο ασφαλείας: " + fmtDate(S.lastBackup) + ".") + ' <a href="#" data-backup>Κράτα αντίγραφο τώρα</a></div>' : ""}
+    <div class="actions"><button class="btn" data-add>+ Κάρτα</button><button class="btn sec" data-import>Εισαγωγή</button><button class="btn sec" data-browse>Αναζήτηση</button></div>
+    <div class="card">
+      ${decks.length ? '<div class="legend"><span><b style="color:var(--new)">Νέες</b></span><span><b style="color:var(--lrn)">Μαθαίνω</b></span><span><b style="color:var(--rev)">Επανάληψη</b></span></div>' + rows
+        : '<div class="empty">Δεν έχεις ακόμη κάρτες.<br>Πάτα «Εισαγωγή» για ένα deck του Anki (.apkg) ή «+ Κάρτα» για να γράψεις μία.</div>'}
+    </div>
+    ${todayRevs.length ? '<p class="today">Σήμερα: ' + todayRevs.length + " " + (todayRevs.length === 1 ? "κάρτα" : "κάρτες") + (secs ? " σε " + secs + " λεπ" : "") + "</p>" : ""}
+    <details class="sec"><summary>Στατιστικά</summary><div id="stats"></div></details>
+    <details class="sec"><summary>Ρυθμίσεις και αντίγραφο ασφαλείας</summary><div>
+      <div class="row"><div class="grow"><label for="sNew">Νέες κάρτες τη μέρα (ανά deck)</label><input id="sNew" type="number" min="0" max="999" inputmode="numeric" value="${S.settings.newPerDay}"></div>
+      <div class="grow"><label for="sRev">Μέγιστες επαναλήψεις τη μέρα</label><input id="sRev" type="number" min="0" max="9999" inputmode="numeric" value="${S.settings.revPerDay}"></div></div>
+      <label for="sRet">Επιθυμητή συγκράτηση: <b id="sRetV">${Math.round(S.settings.retention * 100)}%</b></label>
+      <input id="sRet" type="range" min="80" max="97" step="1" value="${Math.round(S.settings.retention * 100)}" style="width:100%">
+      <p class="hint">Πιθανότητα να θυμάσαι μια κάρτα τη στιγμή της επανάληψης. Υψηλότερη σημαίνει περισσότερες επαναλήψεις. Το 90% είναι η προεπιλογή του Anki.</p>
+      <div class="row" style="margin-top:14px"><button class="btn grow" data-backup>Αντίγραφο ασφαλείας</button><button class="btn sec grow" data-restore>Επαναφορά</button></div>
+      <p class="hint">${S.lastBackup ? "Τελευταίο αντίγραφο: " + fmtDate(S.lastBackup) + " " + fmtTime(S.lastBackup) + "." : "Δεν υπάρχει αντίγραφο ακόμη."} Το αρχείο περιέχει όλες τις κάρτες, την πρόοδο και τις εικόνες. Φύλαξέ το στα Αρχεία, στο iCloud ή στο Proton Drive.</p>
+      <input type="file" id="restoreFile" hidden>
+    </div></details>
+    <details class="sec"><summary>Πώς λειτουργεί</summary><div>
+      <p>Κάθε κάρτα εμφανίζεται ξανά λίγο πριν την ξεχάσεις. Μετά την απάντηση βαθμολογείς πόσο καλά τη θυμήθηκες. Το «Ξανά» τη φέρνει πίσω σε λίγα λεπτά, ενώ το «Καλό» και το «Εύκολο» μεγαλώνουν το διάστημα. Η επανάληψη σε διαστήματα (spacing effect) και η ανάκληση από μνήμης (testing effect) είναι από τα πιο τεκμηριωμένα ευρήματα της γνωστικής ψυχολογίας.</p>
+      <p>Το πρόγραμμα υπολογίζεται με τον αλγόριθμο FSRS‑6 (Free Spaced Repetition Scheduler), τον ίδιο που προσφέρει το Anki από την έκδοση 23.10, μέσω της βιβλιοθήκης ts‑fsrs με τις προεπιλεγμένες παραμέτρους. Η «μέρα» αλλάζει στις 04:00.</p>
+      <p>Από το Anki εισάγονται οι κάρτες, οι εικόνες, τα decks, οι κάρτες με κενά (cloze) και το Image Occlusion. Οι κάρτες μπαίνουν ως νέες: η πρόοδος του Anki δεν μεταφέρεται. Αν ξαναφέρεις το ίδιο deck, οι υπάρχουσες κάρτες ενημερώνονται χωρίς να χαθεί η πρόοδός τους. Ήχοι και πεδία πληκτρολόγησης απάντησης παραλείπονται. Εισάγεται επίσης κείμενο ή CSV με μία κάρτα ανά γραμμή (ερώτηση και απάντηση χωρισμένες με Tab, ; ή κόμμα).</p>
+      <ol class="refs">
+        <li>Cepeda NJ, Pashler H, Vul E, Wixted JT, Rohrer D. Distributed practice in verbal recall tasks: a review and quantitative synthesis. Psychol Bull. 2006;132(3):354‑80. PMID 16719566.</li>
+        <li>Roediger HL, Karpicke JD. Test‑enhanced learning: taking memory tests improves long‑term retention. Psychol Sci. 2006;17(3):249‑55. PMID 16507066.</li>
+        <li>Deng F, Gluckstein JA, Larsen DP. Student‑directed retrieval practice is a predictor of medical licensing examination performance. Perspect Med Educ. 2015;4(6):308‑13. PMID 26498443.</li>
+        <li>Ye J, Su J, Cao Y. A stochastic shortest path algorithm for optimizing spaced repetition scheduling. Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining. 2022. doi:10.1145/3534678.3539081</li>
+        <li>Su J, Ye J, Nie L, Cao Y, Chen Y. Optimizing spaced repetition schedule by capturing the dynamics of memory. IEEE Trans Knowl Data Eng. 2023.</li>
+        <li>open‑spaced‑repetition/ts‑fsrs 6.0.1 (MIT). github.com/open-spaced-repetition/ts-fsrs</li>
+      </ol>
+      <p class="small mute">Βιβλιοθήκες μέσα στη σελίδα: ts‑fsrs (MIT), sql.js (MIT), fflate (MIT), fzstd (MIT). Δεν συνδέεται με κανέναν server: όλα μένουν στη συσκευή σου.</p>
+    </div></details>
+    <p class="foot">Εργαλείο μελέτης για προσωπική χρήση, χωρίς λογαριασμό και χωρίς σύνδεση στο διαδίκτυο. Δεν αποτελεί πιστοποιημένο εκπαιδευτικό ή ιατρικό λογισμικό. Μην αποθηκεύεις εδώ στοιχεία ασθενών. Οι κάρτες ζουν μόνο σε αυτή τη συσκευή: κράτα τακτικά αντίγραφο ασφαλείας.</p>`;
+
+  app.querySelectorAll("[data-study]").forEach(el => el.onclick = () => study(el.dataset.study));
+  app.querySelectorAll("[data-deck]").forEach(el => el.onclick = () => deckMenu(el.dataset.deck));
+  $("[data-add]", app).onclick = () => editor(null);
+  $("[data-import]", app).onclick = importView;
+  $("[data-browse]", app).onclick = () => browse();
+  app.querySelectorAll("[data-backup]").forEach(el => el.onclick = e => { e.preventDefault(); backup(); });
+  $("[data-restore]", app).onclick = () => $("#restoreFile").click();
+  $("#restoreFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) restore(f); };
+  const b = $("[data-banner]", app); if (b) b.onclick = () => { S.bannerOff = true; saveMeta("bannerOff", true); home(); };
+  const bo = $("[data-bk-off]", app); if (bo) bo.onclick = () => bo.parentElement.remove();
+  const setNum = (id, key, min, max) => $(id).onchange = e => { const v = Math.max(min, Math.min(max, parseInt(e.target.value, 10) || 0)); S.settings[key] = v; e.target.value = v; saveMeta("settings", S.settings); refreshCounts(); };
+  setNum("#sNew", "newPerDay", 0, 999); setNum("#sRev", "revPerDay", 0, 9999);
+  $("#sRet").oninput = e => { $("#sRetV").textContent = e.target.value + "%"; };
+  $("#sRet").onchange = e => { S.settings.retention = +e.target.value / 100; saveMeta("settings", S.settings); makeScheduler(); };
+  app.querySelector("details.sec").addEventListener("toggle", e => { if (e.target.open) stats(); });
+}
+function refreshCounts() { if (S.view === "home") { const y = scrollY; const open = [...app.querySelectorAll("details.sec")].map(d => d.open); home(); app.querySelectorAll("details.sec").forEach((d, i) => d.open = open[i]); scrollTo(0, y); } }
+
+function stats() {
+  const all = [...S.cards.values()];
+  const nNew = all.filter(isNew).length, nL = all.filter(isLrn).length;
+  const young = all.filter(c => isRev(c) && c.s.scheduled_days < 21).length, mature = all.filter(c => isRev(c) && c.s.scheduled_days >= 21).length;
+  const susp = all.filter(c => c.susp).length;
+  const ds = dayStart(); const last7 = S.revlog.filter(r => r.t >= ds - 6 * DAY);
+  const ok = last7.filter(r => r.prevState === State.Review);
+  const pct = ok.length ? Math.round(100 * ok.filter(r => r.rating > 1).length / ok.length) + "%" : "–";
+  const fut = []; for (let i = 1; i <= 7; i++) { const a = ds + i * DAY, b = a + DAY; fut.push(all.filter(c => !c.susp && !isNew(c) && c.s.due >= a && c.s.due < b).length); }
+  let streak = 0; for (let i = 0; i < 3650; i++) { const a = ds - i * DAY; if (S.revlog.some(r => r.t >= a && r.t < a + DAY)) streak++; else if (i > 0) break; }
+  $("#stats").innerHTML = `<table class="st">
+    <tr><td>Σύνολο καρτών</td><td>${all.length}</td></tr>
+    <tr><td>Νέες / μαθαίνω</td><td>${nNew} / ${nL}</td></tr>
+    <tr><td>Νεαρές (διάστημα &lt;21 ημ) / ώριμες</td><td>${young} / ${mature}</td></tr>
+    <tr><td>Σε αναστολή</td><td>${susp}</td></tr>
+    <tr><td>Επαναλήψεις τελευταίες 7 μέρες</td><td>${last7.length}</td></tr>
+    <tr><td>Σωστές ανακλήσεις σε επαναλήψεις (7 μέρες)</td><td>${pct}</td></tr>
+    <tr><td>Συνεχόμενες μέρες μελέτης</td><td>${streak}</td></tr>
+    <tr><td>Πρόβλεψη επόμενων 7 ημερών</td><td>${fut.join(" · ")}</td></tr></table>`;
+}
+
+function deckMenu(id) {
+  const d = S.decks.get(id); if (!d) return;
+  const ids = subtree(d); const n = [...S.cards.values()].filter(c => ids.has(c.deck)).length;
+  sheet(`<h2>${esc(d.name.split("::").join(" › "))}</h2><p class="mute small">${n} κάρτες</p>
+    <button class="btn" data-a="study">Μελέτη</button>
+    <button class="btn sec" data-a="add">+ Κάρτα σε αυτό το deck</button>
+    <button class="btn sec" data-a="browse">Δες τις κάρτες</button>
+    <button class="btn sec" data-a="rename">Μετονομασία</button>
+    <button class="btn danger" data-a="del">Διαγραφή deck</button>`, (el, close) => {
+    el.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+      close(); const a = b.dataset.a;
+      if (a === "study") study(id);
+      if (a === "add") editor(null, id);
+      if (a === "browse") browse("", id);
+      if (a === "rename") renameDeck(d);
+      if (a === "del") {
+        if (!(await ask("Να διαγραφεί το deck «" + esc(d.name) + "» με " + n + " κάρτες; Δεν αναιρείται.", "Διαγραφή", true))) return;
+        const cardIds = [...S.cards.values()].filter(c => ids.has(c.deck)).map(c => c.id);
+        cardIds.forEach(k => S.cards.delete(k)); ids.forEach(k => S.decks.delete(k));
+        await DB.del("cards", cardIds); await DB.del("decks", [...ids]);
+        toast("Διαγράφηκε"); home();
+      }
+    });
+  });
+}
+function renameDeck(d) {
+  sheet(`<h2>Μετονομασία</h2><input type="text" id="rn" value="${esc(d.name)}"><p class="hint">Με «::» φτιάχνεις υπο-deck, π.χ. Παιδονευρολογία::Επιληψία.</p><button class="btn" data-ok>Αποθήκευση</button>`, (el, close) => {
+    el.querySelector("[data-ok]").onclick = async () => {
+      const nn = el.querySelector("#rn").value.split("::").map(x => x.trim()).filter(Boolean).join("::");
+      if (!nn || nn === d.name) return close();
+      if ([...S.decks.values()].some(x => x.name === nn)) return toast("Υπάρχει ήδη deck με αυτό το όνομα");
+      const old = d.name; const ch = [];
+      for (const x of S.decks.values()) if (x.name === old || x.name.startsWith(old + "::")) { x.name = nn + x.name.slice(old.length); ch.push(x); }
+      await DB.put("decks", ch); if (nn.includes("::")) deckByName(nn.split("::").slice(0, -1).join("::"));
+      close(); home();
+    };
+  });
+}
+
+/* ===================== Μελέτη ===================== */
+let ST = null;
+function study(deckId) {
+  const d = S.decks.get(deckId); if (!d) return;
+  ST = { deck: d, ids: subtree(d), n: 0, undo: [], cur: null, shown: false, t0: 0 };
+  S.view = "study"; scrollTo(0, 0);
+  app.innerHTML = `<div class="study">
+    <div class="topbar"><button class="icon" data-x aria-label="Πίσω">←</button><div class="t">${esc(d.name.split("::").pop())}</div>
+      <button class="icon" data-undo aria-label="Αναίρεση" disabled>↶</button><button class="icon" data-edit aria-label="Επεξεργασία">✎</button><button class="icon" data-more aria-label="Περισσότερα">⋯</button></div>
+    <div class="counts" id="cnts"></div>
+    <div class="face"><div class="ch" id="face"></div></div>
+    <div class="bar" id="bar"></div></div>`;
+  $("[data-x]", app).onclick = () => { ST = null; home(); };
+  $("[data-undo]", app).onclick = undo;
+  $("[data-edit]", app).onclick = () => ST.cur && editor(ST.cur.card.id, null, () => { S.view = "study"; restoreStudy(); });
+  $("[data-more]", app).onclick = cardMenu;
+  advance();
+}
+function restoreStudy() { const keep = ST; study(keep.deck.id); ST.undo = keep.undo; ST.n = keep.n; $("[data-undo]", app).disabled = !ST.undo.length; }
+function drawCounts() {
+  const c = counts(ST.ids); const k = ST.cur ? ST.cur.kind : "";
+  $("#cnts").innerHTML = `<span class="${k === "n" ? "cur" : ""}" style="color:var(--new)">${c.n}</span><span class="${k === "l" ? "cur" : ""}" style="color:var(--lrn)">${c.l}</span><span class="${k === "r" ? "cur" : ""}" style="color:var(--rev)">${c.r}</span>`;
+}
+async function advance() {
+  const nx = nextCard(ST.ids, ST.n);
+  ST.cur = nx.card ? nx : null; ST.shown = false;
+  drawCounts();
+  $("[data-edit]", app).disabled = $("[data-more]", app).disabled = !ST.cur;
+  if (!ST.cur) {
+    const more = nx.soonest ? "<p class='mute'>Υπάρχουν κάρτες που μαθαίνεις: η επόμενη στις " + fmtTime(nx.soonest) + ".</p>" : "";
+    $(".face").outerHTML = '<div class="face done" id="facebox"><div class="big">✓</div><h2>Τέλος για τώρα</h2>' + more + '<p class="mute">Τα λέμε αύριο.</p></div>';
+    $("#bar").innerHTML = '<button class="btn sec show" data-home>Πίσω στα decks</button>';
+    $("[data-home]", app).onclick = () => { ST = null; home(); };
+    return;
+  }
+  if (!$("#face")) $("#facebox").outerHTML = '<div class="face"><div class="ch" id="face"></div></div>';
+  await fillHtml($("#face"), ST.cur.card.front);
+  ST.t0 = Date.now();
+  $("#bar").innerHTML = '<button class="btn show" data-show>Εμφάνιση απάντησης</button>';
+  $("[data-show]", app).onclick = reveal;
+}
+async function reveal() {
+  if (!ST || !ST.cur || ST.shown) return;
+  ST.shown = true;
+  const c = ST.cur.card;
+  await fillHtml($("#face"), backHtml(c));
+  const hr = $("#face hr#answer"); if (hr && hr.offsetTop > innerHeight * .45) hr.scrollIntoView({ block: "start", behavior: "smooth" });
+  const now = new Date(); const pv = F.repeat(toF(c.s), now);
+  const lab = ["", "Ξανά", "Δύσκολο", "Καλό", "Εύκολο"];
+  $("#bar").innerHTML = '<div class="grades">' + [1, 2, 3, 4].map(g => '<button class="g' + g + '" data-g="' + g + '"><small>' + fmtIvl(+pv[g].card.due - now) + "</small>" + lab[g] + "</button>").join("") + "</div>";
+  $("#bar").querySelectorAll("[data-g]").forEach(b => b.onclick = () => answer(+b.dataset.g));
+}
+async function answer(g) {
+  if (!ST || !ST.cur || !ST.shown) return;
+  const c = ST.cur.card; const now = Date.now();
+  const prev = c.s ? { ...c.s } : null;
+  const res = F.next(toF(c.s), new Date(now), g);
+  c.s = fromF(res.card);
+  const log = { id: now.toString(36) + Math.random().toString(36).slice(2, 5), card: c.id, deck: c.deck, t: now, rating: g, prevState: prev ? prev.state : State.New, wasNew: !prev || prev.state === State.New, ms: now - ST.t0 };
+  S.revlog.push(log);
+  ST.undo.push({ id: c.id, prev, log: log.id, kind: ST.cur.kind }); if (ST.undo.length > 30) ST.undo.shift();
+  $("[data-undo]", app).disabled = false;
+  ST.n++;
+  await DB.tx(["cards", "revlog"], "readwrite", t => { t.objectStore("cards").put(c); t.objectStore("revlog").put(log); });
+  if (S.revlog.length === 1) persist();
+  advance();
+}
+async function undo() {
+  const u = ST && ST.undo.pop(); if (!u) return;
+  const c = S.cards.get(u.id); if (!c) return;
+  c.s = u.prev; S.revlog = S.revlog.filter(r => r.id !== u.log);
+  await DB.put("cards", c); await DB.del("revlog", u.log);
+  ST.n = Math.max(0, ST.n - 1);
+  ST.cur = { card: c, kind: u.kind }; ST.shown = false;
+  $("[data-undo]", app).disabled = !ST.undo.length;
+  if (!$("#face")) $("#facebox").outerHTML = '<div class="face"><div class="ch" id="face"></div></div>';
+  drawCounts(); await fillHtml($("#face"), c.front); ST.t0 = Date.now();
+  $("#bar").innerHTML = '<button class="btn show" data-show>Εμφάνιση απάντησης</button>'; $("[data-show]", app).onclick = reveal;
+  toast("Αναιρέθηκε");
+}
+function cardMenu() {
+  if (!ST || !ST.cur) return; const c = ST.cur.card;
+  sheet(`<button class="btn sec" data-a="bury">Κρύψε την ως αύριο</button><button class="btn sec" data-a="susp">Αναστολή (να μην ξαναεμφανιστεί)</button><button class="btn sec" data-a="reset">Ξεκίνα την από την αρχή (νέα)</button><button class="btn danger" data-a="del">Διαγραφή κάρτας</button>`, (el, close) => {
+    el.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+      close(); const a = b.dataset.a;
+      if (a === "bury") { if (isNew(c)) c.pos = (c.pos || 0) + 1e9; else c.s.due = Math.max(c.s.due, dayEnd()); await DB.put("cards", c); toast("Θα εμφανιστεί αύριο"); }
+      if (a === "susp") { c.susp = true; await DB.put("cards", c); toast("Σε αναστολή. Επαναφορά από την Αναζήτηση."); }
+      if (a === "reset") { c.s = null; await DB.put("cards", c); toast("Έγινε ξανά νέα"); }
+      if (a === "del") { if (!(await ask("Να διαγραφεί η κάρτα;", "Διαγραφή", true))) return; S.cards.delete(c.id); await DB.del("cards", c.id); toast("Διαγράφηκε"); }
+      advance();
+    });
+  });
+}
+document.addEventListener("keydown", e => {
+  if (S.view !== "study" || !ST || $(".modal") || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (!ST.shown && (e.key === " " || e.key === "Enter")) { e.preventDefault(); reveal(); }
+  else if (ST.shown && ["1", "2", "3", "4"].includes(e.key)) answer(+e.key);
+  else if (ST.shown && (e.key === " " || e.key === "Enter")) { e.preventDefault(); answer(3); }
+  else if (e.key === "z" || e.key === "Z") undo();
+});
+
+/* ===================== Νέα κάρτα / επεξεργασία ===================== */
+let pos0 = 0;
+const nextPos = () => { if (!pos0) for (const c of S.cards.values()) pos0 = Math.max(pos0, c.pos || 0); return ++pos0; };
+const textToHtml = t => esc(t).replace(/\n/g, "<br>");
+
+function editor(cardId, deckId, onDone) {
+  const c = cardId ? S.cards.get(cardId) : null;
+  const back = () => onDone ? onDone() : home();
+  S.view = "edit"; scrollTo(0, 0);
+  const lastDeck = deckId || (c && c.deck) || S.lastDeck || (sortedDecks()[0] || {}).id;
+  const deckOpts = sortedDecks().map(d => `<option value="${d.id}" ${d.id === lastDeck ? "selected" : ""}>${esc(d.name.split("::").join(" › "))}</option>`).join("");
+  let type = c ? (c.src && c.src.t === "cloze" ? "cloze" : "basic") : (S.lastType || "basic");
+  const fFront = c ? (c.src && c.src.t === "cloze" ? c.src.text : c.front) : "";
+  const fBack = c ? (c.src && c.src.t === "cloze" ? c.src.extra : c.ans) : "";
+  app.innerHTML = `
+    <div class="topbar"><button class="icon" data-x aria-label="Πίσω">←</button><div class="t">${c ? "Επεξεργασία κάρτας" : "Νέα κάρτα"}</div></div>
+    <div class="card">
+      ${c ? "" : `<div class="seg" id="type"><button data-t="basic">Απλή</button><button data-t="rev">Διπλή ⇄</button><button data-t="cloze">Κενά</button></div>`}
+      <label for="deck">Deck</label>
+      <div class="row"><select id="deck" class="grow">${deckOpts}<option value="__new">+ Νέο deck…</option></select></div>
+      <input type="text" id="newDeck" placeholder="Όνομα νέου deck" hidden style="margin-top:8px">
+      <label id="lf">Μπροστά</label><div class="ed" id="front" contenteditable="true"></div>
+      <div class="tools" data-for="front"><button data-c="bold"><b>B</b></button><button data-c="italic"><i>I</i></button><button data-c="underline"><u>U</u></button><button data-c="img">🖼︎</button><button data-c="cloze" id="clozeBtn" hidden>[…]</button></div>
+      <p class="hint" id="clozeHint" hidden>Διάλεξε λέξεις και πάτα […] για να γίνουν κενό. Κάθε κενό γίνεται ξεχωριστή κάρτα. Για υπόδειξη γράψε {{c1::απάντηση::υπόδειξη}}.</p>
+      <label id="lb">Πίσω</label><div class="ed" id="back" contenteditable="true"></div>
+      <div class="tools" data-for="back"><button data-c="bold"><b>B</b></button><button data-c="italic"><i>I</i></button><button data-c="underline"><u>U</u></button><button data-c="img">🖼︎</button></div>
+      <input type="file" id="imgFile" accept="image/*" hidden>
+      <div class="row" style="margin-top:16px"><button class="btn grow" data-save>${c ? "Αποθήκευση" : "Προσθήκη"}</button></div>
+      ${c ? `<div class="row" style="margin-top:8px"><button class="btn sec grow" data-susp>${c.susp ? "Επαναφορά από αναστολή" : "Αναστολή"}</button><button class="btn danger grow" data-del>Διαγραφή</button></div>
+        <p class="hint">${isNew(c) ? "Νέα κάρτα" : "Επόμενη επανάληψη: " + fmtDate(c.s.due) + (isLrn(c) ? " " + fmtTime(c.s.due) : "") + " · επαναλήψεις " + c.s.reps + " · ξεχάστηκε " + c.s.lapses + " φορές"}</p>` : ""}
+    </div>`;
+  const front = $("#front"), backEl = $("#back");
+  fillHtml(front, fFront || ""); fillHtml(backEl, fBack || "");
+  const setType = t => {
+    type = t; app.querySelectorAll("#type button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+    $("#lf").textContent = t === "cloze" ? "Κείμενο με κενά" : "Μπροστά"; $("#lb").textContent = t === "cloze" ? "Επιπλέον (στην απάντηση, προαιρετικό)" : "Πίσω";
+    $("#clozeBtn").hidden = $("#clozeHint").hidden = t !== "cloze";
+  };
+  setType(type);
+  app.querySelectorAll("#type button").forEach(b => b.onclick = () => { setType(b.dataset.t); S.lastType = b.dataset.t; });
+  $("#deck").onchange = e => { $("#newDeck").hidden = e.target.value !== "__new"; if (!$("#newDeck").hidden) $("#newDeck").focus(); };
+  if (!deckOpts) { $("#deck").value = "__new"; $("#newDeck").hidden = false; }
+  $("[data-x]", app).onclick = back;
+  [front, backEl].forEach(el => el.addEventListener("paste", e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertText", false, t); }));
+  let imgTarget = front;
+  app.querySelectorAll(".tools").forEach(tb => tb.querySelectorAll("button").forEach(b => {
+    b.addEventListener("mousedown", e => e.preventDefault());
+    b.onclick = () => {
+      const target = $("#" + tb.dataset.for); const cmd = b.dataset.c;
+      if (cmd === "img") { imgTarget = target; $("#imgFile").click(); return; }
+      target.focus();
+      if (cmd === "cloze") {
+        const sel = getSelection(); const txt = sel ? sel.toString() : "";
+        const used = clozeNums(target.innerText); const n = (used.length ? Math.max(...used) : 0) + 1;
+        document.execCommand("insertText", false, "{{c" + n + "::" + txt + "}}");
+        if (!txt && sel && sel.modify) { sel.modify("move", "backward", "character"); sel.modify("move", "backward", "character"); }
+        return;
+      }
+      document.execCommand(cmd);
+    };
+  }));
+  $("#imgFile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    try {
+      const blob = await shrink(f); const name = "img-" + uid() + ".jpg";
+      await DB.put("media", { name, blob }); S.media.set(name, URL.createObjectURL(blob));
+      const img = document.createElement("img"); img.src = S.media.get(name); img.dataset.name = name;
+      imgTarget.append(img); imgTarget.append(document.createElement("br"));
+    } catch (er) { toast("Η εικόνα δεν διαβάστηκε"); }
+  };
+  const read = el => {
+    const cl = el.cloneNode(true);
+    cl.querySelectorAll("img").forEach(i => { if (i.dataset.name) { i.setAttribute("src", i.dataset.name); i.removeAttribute("data-name"); } });
+    let h = cl.innerHTML.replace(/(<br\s*\/?>|\s|&nbsp;)+$/i, "").trim();
+    return h;
+  };
+  $("[data-save]", app).onclick = async () => {
+    let deck;
+    if ($("#deck").value === "__new") { const nm = $("#newDeck").value.trim(); if (!nm) return toast("Γράψε όνομα deck"); deck = deckByName(nm); }
+    else deck = S.decks.get($("#deck").value);
+    S.lastDeck = deck.id;
+    const fh = read(front), bh = read(backEl);
+    if (!plain(fh) && !/<img/i.test(fh)) return toast("Η μπροστινή πλευρά είναι κενή");
+    const out = [];
+    if (type === "cloze") {
+      const raw = fh; const nums = clozeNums(raw);
+      if (!nums.length) return toast("Δεν υπάρχει κενό. Διάλεξε λέξεις και πάτα […]");
+      const key = c && c.src ? c.src.key : uid();
+      const sibs = [...S.cards.values()].filter(x => x.src && x.src.key === key);
+      for (const n of nums) {
+        let x = sibs.find(s => s.src.n === n);
+        if (!x) { x = { id: uid(), created: Date.now(), pos: nextPos(), s: null }; }
+        Object.assign(x, { deck: deck.id, front: clozeRender(raw, n, "q"), ans: clozeRender(raw, n, "a") + (plain(bh) || /<img/i.test(bh) ? "<br><br>" + bh : ""), alone: true, src: { t: "cloze", key, n, text: raw, extra: bh } });
+        out.push(x);
+      }
+    } else if (c) {
+      Object.assign(c, { deck: deck.id, front: fh, ans: bh }); out.push(c);
+    } else {
+      out.push({ id: uid(), created: Date.now(), pos: nextPos(), deck: deck.id, front: fh, ans: bh, s: null });
+      if (type === "rev") out.push({ id: uid(), created: Date.now(), pos: nextPos(), deck: deck.id, front: bh, ans: fh, s: null });
+    }
+    out.forEach(x => S.cards.set(x.id, x)); await DB.put("cards", out); persist();
+    if (c) { toast("Αποθηκεύτηκε"); back(); }
+    else { toast(out.length === 1 ? "Προστέθηκε" : "Προστέθηκαν " + out.length + " κάρτες"); editor(null, deck.id, onDone); setTimeout(() => $("#front").focus(), 50); }
+  };
+  if (c) {
+    $("[data-susp]", app).onclick = async () => { c.susp = !c.susp; await DB.put("cards", c); toast(c.susp ? "Σε αναστολή" : "Ενεργή ξανά"); back(); };
+    $("[data-del]", app).onclick = async () => { if (!(await ask("Να διαγραφεί η κάρτα;", "Διαγραφή", true))) return; S.cards.delete(c.id); await DB.del("cards", c.id); toast("Διαγράφηκε"); back(); };
+  }
+}
+function shrink(file, max = 1200) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file); const im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); cv.toBlob(b => b ? res(b) : rej(), "image/jpeg", .85); };
+    im.onerror = rej; im.src = u;
+  });
+}
+
+/* ===================== Αναζήτηση ===================== */
+function browse(q = "", deckId = "") {
+  S.view = "browse"; scrollTo(0, 0);
+  const deckOpts = sortedDecks().map(d => `<option value="${d.id}" ${d.id === deckId ? "selected" : ""}>${esc(d.name.split("::").join(" › "))}</option>`).join("");
+  app.innerHTML = `<div class="topbar"><button class="icon" data-x aria-label="Πίσω">←</button><div class="t">Αναζήτηση</div></div>
+    <div class="card"><input type="search" id="q" placeholder="Λέξη στην ερώτηση ή στην απάντηση" value="${esc(q)}">
+    <div class="row" style="margin-top:8px"><select id="fd" class="grow"><option value="">Όλα τα decks</option>${deckOpts}</select>
+    <select id="fs" class="grow"><option value="">Όλες</option><option value="new">Νέες</option><option value="due">Για σήμερα</option><option value="susp">Σε αναστολή</option><option value="lapse">Ξεχνιούνται συχνά</option></select></div></div>
+    <div class="card" id="res"></div>`;
+  $("[data-x]", app).onclick = home;
+  const run = () => {
+    const qq = $("#q").value.trim().toLowerCase(); const fd = $("#fd").value; const fs = $("#fs").value;
+    const ids = fd ? subtree(S.decks.get(fd)) : null; const end = dayEnd();
+    let list = [...S.cards.values()].filter(c => (!ids || ids.has(c.deck)) &&
+      (!fs || (fs === "new" && isNew(c)) || (fs === "susp" && c.susp) || (fs === "due" && !isNew(c) && c.s.due < end && !c.susp) || (fs === "lapse" && c.s && c.s.lapses >= 3)));
+    if (qq) list = list.filter(c => (plain(c.front) + " " + plain(c.ans)).toLowerCase().includes(qq));
+    list.sort((a, b) => (a.pos || 0) - (b.pos || 0));
+    const total = list.length; list = list.slice(0, 300);
+    $("#res").innerHTML = (total ? `<p class="small mute" style="margin:0 0 6px">${total} κάρτες${total > 300 ? " (εμφανίζονται οι 300 πρώτες)" : ""}</p>` : '<div class="empty">Καμία κάρτα</div>') + list.map(c => {
+      const d = S.decks.get(c.deck);
+      const st = c.susp ? "σε αναστολή" : isNew(c) ? "νέα" : "επόμενη " + fmtDate(c.s.due) + (isLrn(c) ? " " + fmtTime(c.s.due) : "");
+      return `<div class="item" data-id="${c.id}"><div class="q">${esc(plain(c.front).slice(0, 140)) || "[εικόνα]"}</div><div class="m">${esc(d ? d.name.split("::").pop() : "")} · ${st}</div></div>`;
+    }).join("");
+    $("#res").querySelectorAll("[data-id]").forEach(el => el.onclick = () => editor(el.dataset.id, null, () => browse($("#q") ? $("#q").value : qq, fd)));
+  };
+  let tm; $("#q").oninput = () => { clearTimeout(tm); tm = setTimeout(run, 200); };
+  $("#fd").onchange = run; $("#fs").onchange = run; run();
+}
+
+/* ===================== Εισαγωγή ===================== */
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Δεν φορτώθηκε το " + src)); document.head.append(s); }); }
+let SQLp;
+async function libs() {
+  if (!window.fflate) await loadScript("lib/fflate.js");
+  if (!window.fzstd) await loadScript("lib/fzstd.js");
+  if (!window.APKG) await loadScript("apkg.js");
+  if (!window.initSqlJs) await loadScript("lib/sql-wasm.js");
+  if (!SQLp) SQLp = initSqlJs({ locateFile: f => "lib/" + f });
+  return { SQL: await SQLp, fflate: window.fflate, fzstd: window.fzstd };
+}
+function importView() {
+  S.view = "import"; scrollTo(0, 0);
+  app.innerHTML = `<div class="topbar"><button class="icon" data-x aria-label="Πίσω">←</button><div class="t">Εισαγωγή</div></div>
+    <div class="card"><p style="margin-top:0">Διάλεξε ένα αρχείο:</p>
+      <p class="small">• <b>.apkg</b> από το Anki (στον υπολογιστή: Αρχείο → Εξαγωγή → «Anki Deck Package», με τα πολυμέσα).<br>• <b>.txt / .csv</b> με μία κάρτα ανά γραμμή: ερώτηση και απάντηση χωρισμένες με Tab, ; ή κόμμα.</p>
+      <button class="btn" data-pick style="width:100%">Διάλεξε αρχείο</button><input type="file" id="imp" hidden>
+      <div id="prev"></div></div>`;
+  $("[data-x]", app).onclick = home;
+  $("[data-pick]", app).onclick = () => $("#imp").click();
+  $("#imp").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const pv = $("#prev"); pv.innerHTML = '<p class="mute">Διαβάζω το αρχείο…</p>';
+    try {
+      const buf = new Uint8Array(await f.arrayBuffer());
+      let res;
+      if (buf[0] === 0x50 && buf[1] === 0x4b) { res = await APKGparse(buf); res.kind = "apkg"; }
+      else if (/\.json$/i.test(f.name)) { pv.innerHTML = '<p>Αυτό μοιάζει με αντίγραφο ασφαλείας. Για επαναφορά πήγαινε στις Ρυθμίσεις → Επαναφορά.</p>'; return; }
+      else { res = parseText(new TextDecoder().decode(buf)); res.kind = "text"; }
+      if (!res.cards.length) { pv.innerHTML = '<p>Δεν βρέθηκαν κάρτες στο αρχείο.</p>'; return; }
+      const nMedia = Object.keys(res.media || {}).length;
+      const existing = new Set([...S.cards.values()].map(c => c.anki).filter(Boolean));
+      const upd = res.cards.filter(c => c.ankiId && existing.has(String(c.ankiId))).length;
+      const defName = f.name.replace(/\.[^.]+$/, "");
+      pv.innerHTML = `<p style="margin-bottom:4px"><b>${res.cards.length}</b> ${res.cards.length === 1 ? "κάρτα" : "κάρτες"}${res.kind === "apkg" ? " σε " + res.decks.length + (res.decks.length === 1 ? " deck" : " decks") : ""}${nMedia ? ", " + nMedia + (nMedia === 1 ? " εικόνα ή αρχείο" : " εικόνες ή αρχεία") : ""}.</p>
+        ${upd ? `<p class="small mute">${upd} υπάρχουν ήδη: θα ενημερωθεί το περιεχόμενό τους, η πρόοδος μένει.</p>` : ""}
+        ${res.kind === "apkg" ? `<p class="small mute">${res.decks.map(d => esc(d.split("::").join(" › "))).join("<br>")}</p>` : `<label for="impDeck">Σε ποιο deck</label><input type="text" id="impDeck" value="${esc(defName)}">`}
+        ${res.skipped ? `<p class="small mute">${res.skipped === 1 ? "1 γραμμή" : res.skipped + " γραμμές"} χωρίς απάντηση ${res.skipped === 1 ? "παραλείφθηκε" : "παραλείφθηκαν"}.</p>` : ""}
+        <button class="btn" data-go style="width:100%;margin-top:10px">Εισαγωγή</button>`;
+      $("[data-go]", pv).onclick = async () => {
+        $("[data-go]", pv).disabled = true; $("[data-go]", pv).textContent = "Αποθήκευση…";
+        const n = await commitImport(res, res.kind === "text" ? $("#impDeck").value : null);
+        toast([n.added ? "Νέες κάρτες: " + n.added : "", n.updated ? "Ενημερώθηκαν: " + n.updated : ""].filter(Boolean).join(" · ")); home();
+      };
+    } catch (er) {
+      console.error(er);
+      pv.innerHTML = '<p>Δεν μπόρεσα να διαβάσω το αρχείο. ' + esc(er.message || "") + "</p><p class='small mute'>Αν είναι από το Anki, ξαναδοκίμασε την εξαγωγή επιλέγοντας «Anki Deck Package (.apkg)».</p>";
+    }
+  };
+}
+async function APKGparse(buf) { const L = await libs(); return APKG.parse(buf, L); }
+function parseText(txt) {
+  txt = txt.replace(/^\uFEFF/, "");
+  const lines = txt.split(/\r?\n/).filter(l => l.trim() && !/^#(separator|html|tags|columns|deck|notetype|guid)/i.test(l));
+  const header = /^#separator:(\S+)/im.exec(txt);
+  const fixed = header ? ({ tab: "\t", semicolon: ";", comma: ",", pipe: "|", space: " " }[header[1].toLowerCase()] || header[1]) : null;
+  const html = /^#html:true/im.test(txt);
+  const split = (line, sep) => { const out = []; let cur = "", q = false; for (let i = 0; i < line.length; i++) { const ch = line[i]; if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"' && cur === "") q = true; else if (ch === sep) { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out; };
+  const cards = []; let skipped = 0;
+  for (const l of lines) {
+    const sep = fixed || (l.includes("\t") ? "\t" : l.includes(";") ? ";" : ",");
+    const p = split(l, sep).map(x => x.trim()).filter(Boolean);
+    if (p.length < 2) { skipped++; continue; }
+    const q = p[0], a = p.slice(1).join(html ? "<br>" : "\n");
+    const fx = html ? q : textToHtml(q), bx = html ? a : textToHtml(a);
+    cards.push({ front: fx, back: fx + '<hr id="answer">' + bx });
+  }
+  return { cards, media: {}, decks: [], skipped };
+}
+async function commitImport(res, deckName) {
+  const byAnki = new Map(); for (const c of S.cards.values()) if (c.anki) byAnki.set(c.anki, c);
+  const out = []; let added = 0, updated = 0; const deckCache = new Map();
+  const getDeck = nm => { if (!deckCache.has(nm)) deckCache.set(nm, deckByName(nm)); return deckCache.get(nm); };
+  for (const r of res.cards) {
+    const deck = getDeck(deckName != null ? (deckName.trim() || "Εισαγωγή") : r.deck);
+    let front = r.front, ans = r.back, alone = false;
+    const m = /<hr[^>]*id\s*=\s*["']?answer["']?[^>]*>/i.exec(r.back);
+    if (m) ans = r.back.slice(m.index + m[0].length).trim(); else alone = true;
+    const key = r.ankiId ? String(r.ankiId) : null;
+    const ex = key && byAnki.get(key);
+    if (ex) { Object.assign(ex, { front, ans, alone }); if (r.suspended) ex.susp = true; out.push(ex); updated++; }
+    else { out.push({ id: uid(), created: Date.now(), pos: nextPos(), deck: deck.id, front, ans, alone, s: null, anki: key, susp: !!r.suspended }); added++; }
+  }
+  const media = Object.entries(res.media || {}).map(([name, bytes]) => ({ name, blob: new Blob([bytes], { type: mimeOf(name) }) }));
+  if (media.length) { await DB.put("media", media); media.forEach(m => { const u = S.media.get(m.name); if (u) URL.revokeObjectURL(u); S.media.delete(m.name); }); }
+  await DB.put("cards", out); out.forEach(c => S.cards.set(c.id, c)); persist();
+  return { added, updated };
+}
+function mimeOf(n) { const e = (n.split(".").pop() || "").toLowerCase(); return { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", bmp: "image/bmp", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav" }[e] || "application/octet-stream"; }
+
+/* ===================== Αντίγραφο ασφαλείας ===================== */
+const b64 = async blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.readAsDataURL(blob); });
+async function backup() {
+  toast("Ετοιμάζω το αντίγραφο…");
+  const media = await DB.all("media");
+  const used = new Set(); const re = /<img[^>]*src=["']?([^"' >]+)/gi;
+  for (const c of S.cards.values()) for (const h of [c.front, c.ans]) { let m; re.lastIndex = 0; while ((m = re.exec(h || ""))) { used.add(m[1]); try { used.add(decodeURIComponent(m[1])); } catch (e) {} } }
+  const md = []; for (const m of media) if (used.has(m.name)) md.push({ name: m.name, type: m.blob.type, data: await b64(m.blob) });
+  const data = { app: "kartes", version: 1, created: Date.now(), settings: S.settings, decks: [...S.decks.values()], cards: [...S.cards.values()], revlog: S.revlog, media: md };
+  const d = new Date(); const name = "kartes-antigrafo-" + pad(d.getDate()) + "-" + pad(d.getMonth() + 1) + "-" + d.getFullYear() + ".json";
+  const file = new File([JSON.stringify(data)], name, { type: "application/json" });
+  let ok = false;
+  if ((isIOS || /Android/i.test(navigator.userAgent)) && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); ok = true; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  if (!ok) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  S.lastBackup = Date.now(); await saveMeta("lastBackup", S.lastBackup); toast("Το αντίγραφο ετοιμάστηκε"); refreshCounts();
+}
+async function restore(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); if (data.app !== "kartes") throw 0; } catch (e) { return toast("Δεν είναι αντίγραφο αυτής της εφαρμογής"); }
+  if (!(await ask("Επαναφορά από αντίγραφο της " + fmtDate(data.created) + " " + fmtTime(data.created) + " με " + data.cards.length + " κάρτες; Οι τωρινές κάρτες της συσκευής θα αντικατασταθούν.", "Επαναφορά", true))) return;
+  const media = data.media.map(m => { const bin = atob(m.data); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return { name: m.name, blob: new Blob([u], { type: m.type }) }; });
+  await DB.clear(["decks", "cards", "media", "revlog"]);
+  await DB.put("decks", data.decks); await DB.put("cards", data.cards); await DB.put("revlog", data.revlog); if (media.length) await DB.put("media", media);
+  S.settings = Object.assign({ newPerDay: 20, revPerDay: 200, retention: 0.9 }, data.settings); await saveMeta("settings", S.settings); makeScheduler();
+  S.decks.clear(); S.cards.clear(); S.media.clear(); pos0 = 0;
+  data.decks.forEach(d => S.decks.set(d.id, d)); data.cards.forEach(c => S.cards.set(c.id, c)); S.revlog = data.revlog;
+  persist(); toast("Έγινε επαναφορά " + data.cards.length + " καρτών"); home();
+}
+
+/* ===================== Εκκίνηση ===================== */
+load().then(home).catch(e => { app.innerHTML = '<h1>Κάρτες επανάληψης</h1><div class="card">Δεν άνοιξε η αποθήκευση της συσκευής. ' + esc(e && e.message) + '</div>'; });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshCounts(); });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
